@@ -157,8 +157,23 @@ function buildMissionInit(selectedMission: Mission): MissionInitPayload {
     mission_id: selectedMission.id,
     mission_title: selectedMission.title,
     mission_description: selectedMission.description,
-    world_context: `SCP 基金会下辖站点处于高压收容状态，异常活动持续增强。${containmentInfo}`,
-    mission_rules: "保持收容优先，目标状态只能前进不能回退。围绕该SCP对象设计情节和目标推进。",
+    world_context: [
+      `任务背景：${scp?.scp_id ?? selectedMission.title} 因突发事件突破收容，当前处于失控状态。`,
+      `可能的失控原因：收容设施故障、人为破坏、异常自身演化、或与其他SCP异常交互。`,
+      `玩家身份：SCP基金会外勤收容特工，隶属机动特遣队，接到紧急任务前往现场执行重新收容。`,
+      `核心目标：在目标SCP造成更大破坏之前，完成追踪、接触、重新收容的全过程。`,
+      containmentInfo,
+    ].filter(Boolean).join("\n"),
+    mission_rules: [
+      "1. 剧情核心：该SCP收容物已失控/逃脱/出现在异常地点，玩家的任务是重新收容它。",
+      "2. 【重要】阶段目标必须根据该SCP的异常特性量身定制，而非通用步骤。",
+      "   - 分析该SCP的特殊收容措施，反推出收容它需要的关键步骤。",
+      "   - 例：SCP-173（不被观察时移动）→ 目标应涉及维持视线、布置监控、在持续观察下移送。",
+      "   - 例：SCP-096（被看脸就暴走）→ 目标应涉及避免直视、用间接手段追踪、给它套上遮罩。",
+      "   - 例：SCP-008（丧尸病毒）→ 目标应涉及生化防护、隔离感染区、中和/密封病原体。",
+      "3. 目标状态只能前进不能回退。",
+      "4. 叙事中SCP的异常特性必须成为收容行动的核心挑战——玩家需要理解并利用/规避这些特性才能完成收容。",
+    ].join("\n"),
     objectives,
   };
 }
@@ -379,17 +394,25 @@ export function applyRoundResult(state: SaveState, playerInput: string, roundRes
   const fail = roundResult.is_dead;
 
   if (success) {
-    // 成功时将该 SCP 加入图鉴（含弱点/收容措施说明）
+    // 先计算结算结果（纯函数，安全提前调用）
+    const missionResult = buildSuccessResult(nextState, mission, aiRating);
+    // 成功时将该 SCP 加入图鉴（含弱点/收容措施 + 任务记录）
     const prevCompleted = nextState.completed_scps ?? [];
     const prevIds = extractScpIds(prevCompleted);
     let updatedCompleted = prevCompleted;
     if (!prevIds.includes(mission.title)) {
       const scpEntry = findScpEntry(mission.title);
       const weakness = scpEntry?.special_containment ?? "暂无收容记录。";
-      updatedCompleted = [...prevCompleted, { scp_id: mission.title, weakness }];
+      updatedCompleted = [...prevCompleted, {
+        scp_id: mission.title,
+        weakness,
+        difficulty: mission.difficulty,
+        rating: missionResult.rating,
+        final_reward: missionResult.final_reward,
+        completed_at: new Date().toISOString(),
+      }];
     }
     const updatedIds = extractScpIds(updatedCompleted);
-    const missionResult = buildSuccessResult(nextState, mission, aiRating);
     nextState = {
       ...clearMissionRuntime(nextState),
       game_state: "mission_result",

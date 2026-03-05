@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Objective } from "@/lib/types";
+import ScpCodex from "./ScpCodex";
 
 type SaveMeta = {
   save_id: string;
@@ -44,7 +45,14 @@ type SaveState = {
     summary: string;
   } | null;
   ai_context: { role: string; content: string }[];
-  completed_scps?: { scp_id: string; weakness: string }[];
+  completed_scps?: {
+    scp_id: string;
+    weakness: string;
+    difficulty?: "easy" | "medium" | "hard";
+    rating?: string | null;
+    final_reward?: number;
+    completed_at?: string;
+  }[];
 };
 
 type ChatMessage = {
@@ -243,7 +251,7 @@ export default function ConsolePage() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
   const [objectivesExpanded, setObjectivesExpanded] = useState(false);
-  const [codexExpanded, setCodexExpanded] = useState(false);
+  const [codexOpen, setCodexOpen] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   // Track previous game_state to detect transitions into mission_active
@@ -866,36 +874,19 @@ export default function ConsolePage() {
                   <>
                     {/* SCP 图鉴 */}
                     {(state.completed_scps ?? []).length > 0 && (
-                      <div className="card" style={{ marginBottom: 10 }}>
-                        <div
-                          className="section-label"
-                          style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
-                          onClick={() => setCodexExpanded((v) => !v)}
-                        >
-                          <span>SCP 图鉴（已收录 {(state.completed_scps ?? []).length} 个）</span>
-                          <span style={{ fontSize: 10 }}>{codexExpanded ? "▲" : "▼"}</span>
-                        </div>
-                        {codexExpanded && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
-                            {(state.completed_scps ?? []).map((scp) => {
-                              const scpId = typeof scp === "string" ? scp : scp.scp_id;
-                              const weakness = typeof scp === "string" ? null : scp.weakness;
-                              return (
-                                <div key={scpId} style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: 8 }}>
-                                  <div style={{ fontWeight: 700, fontSize: 13, color: "var(--amber)" }}>{scpId}</div>
-                                  {weakness && (
-                                    <div className="muted" style={{ fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>
-                                      <span style={{ color: "var(--danger)", fontWeight: 600 }}>弱点/收容措施：</span>
-                                      {weakness.length > 150 ? weakness.slice(0, 150) + "…" : weakness}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
+                      <button
+                        className="btn-secondary btn-small"
+                        style={{ marginBottom: 10 }}
+                        onClick={() => setCodexOpen(true)}
+                      >
+                        SCP 图鉴（已收录 {(state.completed_scps ?? []).length} 个）
+                      </button>
                     )}
+                    <ScpCodex
+                      completedScps={state.completed_scps ?? []}
+                      open={codexOpen}
+                      onClose={() => setCodexOpen(false)}
+                    />
 
                     {/* ===== 阶段一：任务板 ===== */}
                     {hallPhase === "missions" && (

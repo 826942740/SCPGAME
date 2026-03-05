@@ -6,6 +6,11 @@ export type RiskLevel = "low" | "mid" | "high" | "extreme";
 export type CompletedScp = {
   scp_id: string;
   weakness: string; // 收容措施（即弱点说明）
+  // 任务记录（可选，兼容旧存档）
+  difficulty?: Difficulty;
+  rating?: Rating | null;
+  final_reward?: number;
+  completed_at?: string; // ISO 时间戳
 };
 
 export type Mission = {
